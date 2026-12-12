@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="KSMS 블록세상 — 안전모드 탐방. 설치·삭제 없이 선생님이 만든 맵을 구경하는 3D 샌드박스.">
+    <title>KSMS 블록세상 v4 싱글 스터디</title>
+    <link rel="icon" type="image/x-icon" href="./assets/icon.ico">
+    <script src="./libs/tailwind.js"></script>
+    <link rel="stylesheet" href="./libs/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="./css/play.css">
+</head>
+<body class="text-white" style="background-color: #8bcbf9 !important;">
+
+<!-- 알림 토스트 -->
+<div id="toast" class="fixed bottom-28 left-1/2 transform -translate-x-1/2 z-50 bg-black/90 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-opacity duration-200 opacity-0 pointer-events-none max-w-[90vw] shadow-xl border border-black"><span id="toast-text" class="leading-snug">알림</span></div>
+
+<!-- 미디어블록 열람 팝업 (안전모드: 열람 전용) -->
+<div id="media-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 px-4">
+    <div id="media-shell" class="bg-[#111111] border-[6px] border-[#466d2e] rounded-2xl w-max max-w-[90vw] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div id="media-content" class="p-4 overflow-hidden min-h-0"></div>
+        <div id="media-bottom-bar" class="flex gap-2 px-4 pb-4 flex-shrink-0">
+            <button id="media-close-btn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm py-2 rounded-lg border border-slate-600 transition-colors">닫기</button>
+        </div>
+    </div>
+</div>
+
+<!-- 첫 화면: 이름 + 의상 선택 -->
+<div id="setup-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#8bcbf9] px-4" style="background-color: #8bcbf9 !important;">
+    <div class="bg-[#59893d] border-[6px] border-[#466d2e] p-8 pb-4 rounded-2xl max-w-md w-full text-center shadow-[0_25px_80px_rgba(0,0,0,0.65)] relative">
+        <div class="flex justify-start mb-7 gap-3 items-center">
+            <img src="./assets/icon.png" width="55" height="55" class="border-4 border-[#2b471b]" style="border-radius: 18%;" alt="KSMS 아이콘">
+            <h1 class="text-2xl md:text-[34px] font-black tracking-wider text-yellow-300" style="-webkit-text-stroke: 8px #2b471b; paint-order: stroke fill;"><span style="color: #ffffff;">KSMS</span> 블록세상 <span style="color: #59893d;">v4</span></h1>
+        </div>
+
+        <div class="mb-4 relative">
+            <div id="outfit-picker" class="grid grid-cols-6 gap-2"></div>
+        </div>
+
+        <div class="mb-6 relative">
+            <input type="text" id="username-input" placeholder="이름을 적어주세요" maxlength="12" autocomplete="off" autofocus
+                   class="w-full bg-[#3d6328] border-4 border-[#2b471b] rounded-lg px-4 py-3 text-white text-lg font-bold text-center focus:outline-none focus:border-yellow-400 placeholder-white/60 transition-all shadow-inner">
+            <p id="error-msg" class="text-rose-200 text-xs font-bold mt-2 hidden"><i class="fa-solid fa-triangle-exclamation mr-1"></i>이름은 한글·영문·숫자만 입력해 주세요!</p>
+        </div>
+
+        <button id="start-btn"
+                class="w-full bg-[#fcd34d] hover:bg-[#fbbf24] active:bg-[#f59e0b] text-orange-600 font-extrabold text-xl py-3.5 rounded-lg border-b-4 border-[#d97706] shadow-md active:border-b-0 active:translate-y-1 transition-all" style="border-top: 4px solid #f97316; border-left: 4px solid #f97316; border-right: 4px solid #ef4444; border-bottom: 4px solid #ef4444;">
+            블록세상 시작하기
+        </button>
+        <p class="text-center text-[11px] text-white/70 font-bold mt-4">© 2026 KSMS. All rights reserved.</p>
+    </div>
+</div>
+
+<div id="game-container" class="relative hidden" style="width: 100vw !important; height: 100vh !important; position: relative !important; background-color: #8bcbf9 !important;">
+    <!-- 상단 바 -->
+    <div id="top-bar" class="absolute top-0 left-0 right-0 h-12 bg-[#210508]/90 border-b border-rose-900/40 flex items-center justify-between px-4 z-40 backdrop-blur-sm">
+        <!-- 왼쪽: 타이틀 + 화질 + 줌 -->
+        <div class="flex items-center gap-4 flex-shrink-0">
+            <div class="text-white font-black tracking-wider text-sm flex items-center gap-2">
+                <img src="./assets/icon.ico" width="22" height="22" class="rounded-sm flex-shrink-0" style="image-rendering: pixelated;" alt="KSMS 아이콘">
+                <span class="text-white font-black tracking-wider text-xs sm:text-sm whitespace-nowrap">KSMS 블록세상 v4 싱글 스터디</span>
+            </div>
+            <button id="quality-btn" class="h-8 px-2 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center gap-1 border border-rose-900/30 text-rose-200 transition-colors shadow-md pointer-events-auto" title="화질 조절: 클릭할 때마다 고 → 중 → 저 순환">
+                <i id="quality-icon" class="fa-solid fa-gauge-high text-sm"></i>
+                <span id="quality-label" class="text-xs font-bold">고</span>
+            </button>
+            <div class="flex items-center gap-1.5 bg-rose-950/40 border border-rose-900/30 rounded-full px-3 py-1 pointer-events-auto text-rose-300">
+                <i class="fa-solid fa-minus text-xs" title="축소"></i>
+                <input id="zoom-slider" type="range" min="4" max="15" step="0.1" value="9.5" class="w-16 sm:w-28 accent-rose-500 bg-rose-950 h-1 rounded-lg appearance-none cursor-pointer">
+                <i class="fa-solid fa-plus text-xs" title="확대"></i>
+            </div>
+        </div>
+
+        <!-- 중앙: 1인칭/3인칭 전환 -->
+        <div class="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center gap-2">
+            <button id="view-toggle-btn" class="w-8 h-8 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center border border-rose-900/30 text-rose-200 transition-colors shadow-md pointer-events-auto" title="1인칭/3인칭 시점 전환">
+                <i id="view-toggle-icon" class="fa-solid fa-eye text-sm"></i>
+            </button>
+        </div>
+
+        <!-- 오른쪽: 캡처/새 창/전체화면 -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <button id="capture-btn" class="w-8 h-8 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center border border-rose-900/30 text-rose-200 transition-colors shadow-md pointer-events-auto" title="화면 캡처 (PNG 내려받기)">
+                <i class="fa-solid fa-camera text-sm"></i>
+            </button>
+            <button id="photo-btn" class="w-8 h-8 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center border border-rose-900/30 text-rose-200 transition-colors shadow-md pointer-events-auto" title="새 창에서 이미지 열기">
+                <i class="fa-solid fa-image text-sm"></i>
+            </button>
+            <button id="fullscreen-btn" class="w-8 h-8 rounded bg-rose-950/40 hover:bg-rose-900/60 flex items-center justify-center border border-rose-900/30 text-rose-200 transition-colors shadow-md pointer-events-auto" title="전체화면">
+                <i class="fa-solid fa-expand text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- WebGL Canvas -->
+    <canvas id="game-canvas" class="absolute inset-0 w-full h-full block" style="background-color: #8bcbf9 !important;"></canvas>
+
+    <!-- 좌하단 모바일 가상 조이스틱 -->
+    <div class="absolute bottom-[33%] left-12 z-20 pointer-events-auto block touch-none">
+        <div id="mobile-joystick" class="w-32 h-32 bg-slate-850/40 border-4 border-slate-600/60 rounded-xl relative flex items-center justify-center backdrop-blur-xs shadow-xl">
+            <div class="absolute w-12 h-12 bg-slate-500/30 border border-slate-400/40 rounded-md"></div>
+            <div id="joystick-knob" class="w-14 h-14 bg-slate-300/65 border-2 border-white/80 rounded-lg absolute transition-all duration-75 shadow-lg flex items-center justify-center">
+                <div class="w-6 h-6 bg-slate-500/80 rounded-xs"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 우하단 모바일 컨트롤 (점프 + 기어가기) -->
+    <div class="absolute bottom-[33%] right-12 z-20 flex flex-col gap-3.5 items-center touch-none pointer-events-auto">
+        <button id="mobile-jump-btn" class="w-16 h-16 bg-slate-850/40 border-4 border-slate-600/60 rounded-xl flex items-center justify-center shadow-lg active:scale-90 transition-all select-none" title="점프">
+            <i class="fa-solid fa-arrow-up text-xl text-white/80"></i>
+        </button>
+        <button id="mobile-crouch-btn" class="w-16 h-16 bg-slate-850/40 border-4 border-slate-600/60 rounded-xl flex items-center justify-center shadow-lg active:scale-90 transition-all select-none" title="기어가기">
+            <i class="fa-solid fa-arrow-down text-xl text-white/80"></i>
+        </button>
+    </div>
+
+    <p class="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-30 text-[10px] text-white/50 font-bold pointer-events-none">© 2026 KSMS. All rights reserved.</p>
+</div>
+
+<script src="./libs/three.min.js"></script>
+<script src="./libs/OrbitControls.js"></script>
+<script src="./js/config.js"></script>
+<script src="./js/sfx.js"></script>
+<script src="./js/textures.js"></script>
+<script src="./js/default-map.js"></script>
+<script src="./js/world.js"></script>
+<script src="./js/character.js"></script>
+<script src="./js/media.js"></script>
+<script src="./js/storage.js"></script>
+<script src="./js/engine.js"></script>
+<script src="./js/input.js"></script>
+<script src="./js/ui.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>
